@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calcolatore interesse composto</title>
+<style>
+  :root{
+    --bg:#101418; --panel:#181e24; --panel2:#1f262e;
+    --ink:#e8ecef; --ink2:#9aa7b1; --ink3:#5f6c76;
+    --line:#2a333c; --accent:#4da3ff; --gold:#e8b465; --green:#57c78e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;font-size:15px;line-height:1.5;padding:2rem 1rem;}
+  .wrap{max-width:880px;margin:0 auto;}
+  h1{font-family:Georgia,serif;font-weight:400;font-size:26px;margin-bottom:.25rem;}
+  .sub{color:var(--ink2);font-size:14px;margin-bottom:1.75rem;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:1rem;}
+  label{display:block;font-size:12px;color:var(--ink2);margin-bottom:5px;letter-spacing:.02em;}
+  input,select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:9px 11px;font-size:15px;}
+  input:focus,select:focus{outline:none;border-color:var(--accent);}
+  input[type=range]{padding:0;accent-color:var(--accent);height:32px;}
+  .row{display:flex;gap:8px;align-items:center;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem 1.15rem;margin-bottom:1.25rem;}
+  .card h2{font-size:13px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.75rem;}
+  button{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:9px 16px;font-size:14px;cursor:pointer;}
+  button:hover{border-color:var(--accent);color:var(--accent);}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+  .chip{display:inline-flex;align-items:center;gap:8px;background:rgba(77,163,255,.12);border:1px solid rgba(77,163,255,.3);color:var(--accent);font-size:13px;padding:5px 12px;border-radius:20px;}
+  .chip b{cursor:pointer;font-weight:600;color:var(--ink2);}
+  .chip b:hover{color:#ff7a7a;}
+  .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:1.5rem;}
+  .metric{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:1rem;}
+  .metric p{font-size:12px;color:var(--ink3);margin-bottom:4px;}
+  .metric .v{font-family:Georgia,serif;font-size:26px;font-variant-numeric:tabular-nums;}
+  .v.hero{color:var(--gold);}
+  .v.int{color:var(--green);}
+  .legend{display:flex;gap:18px;font-size:12px;color:var(--ink2);margin-bottom:6px;flex-wrap:wrap;}
+  .legend span{display:flex;align-items:center;gap:6px;}
+  .sq{width:11px;height:11px;border-radius:2px;display:inline-block;}
+  .chartbox{position:relative;width:100%;height:340px;}
+  .note{font-size:12px;color:var(--ink3);margin-top:1rem;}
+  @media(max-width:560px){.chartbox{height:260px;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Interesse composto</h1>
+  <p class="sub">Simulazione a capitalizzazione mensile — valori nominali, al lordo di tasse e inflazione.</p>
+
+  <div class="card">
+    <h2>Parametri</h2>
+    <div class="grid">
+      <div>
+        <label for="p0">Capitale iniziale (€)</label>
+        <input type="number" id="p0" value="0" min="0" step="50">
+      </div>
+      <div>
+        <label for="rata">Rata (€)</label>
+        <input type="number" id="rata" value="100" min="0" step="10">
+      </div>
+      <div>
+        <label for="freqN">Periodicità — ogni</label>
+        <div class="row">
+          <input type="number" id="freqN" value="1" min="1" step="1" style="width:64px;">
+          <select id="freqU">
+            <option value="w">settimane</option>
+            <option value="m" selected>mesi</option>
+            <option value="y">anni</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label for="rate">Tasso medio annuo (%)</label>
+        <input type="number" id="rate" value="7" min="-20" max="30" step="0.1">
+      </div>
+    </div>
+    <div class="row" style="margin-top:6px;">
+      <label for="anni" style="margin:0;white-space:nowrap;">Durata (anni)</label>
+      <input type="range" id="anni" min="1" max="40" value="20" step="1" style="flex:1;">
+      <span id="anniOut" style="font-size:15px;font-weight:600;min-width:30px;text-align:right;">20</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Acquisti una tantum</h2>
+    <div class="row" style="flex-wrap:wrap;">
+      <input type="number" id="otAmt" placeholder="Importo €" min="1" step="50" style="width:140px;">
+      <span style="font-size:13px;color:var(--ink2);">all'anno</span>
+      <input type="number" id="otYear" placeholder="es. 3" min="0" max="40" step="0.5" style="width:90px;">
+      <button id="otAdd">+ Aggiungi</button>
+    </div>
+    <div class="chips" id="otList"></div>
+  </div>
+
+  <div class="metrics">
+    <div class="metric"><p>Totale versato</p><div class="v" id="mVersato">—</div></div>
+    <div class="metric"><p>Valore finale</p><div class="v hero" id="mFinale">—</div></div>
+    <div class="metric"><p>Interessi maturati</p><div class="v int" id="mInt">—</div></div>
+    <div class="metric"><p>Quota interessi sul totale</p><div class="v" id="mPct">—</div></div>
+  </div>
+
+  <div class="legend">
+    <span><span class="sq" style="background:#4da3ff;"></span>Valore totale</span>
+    <span><span class="sq" style="background:#5f6c76;"></span>Capitale versato (tratteggiata)</span>
+  </div>
+  <div class="chartbox"><canvas id="ciChart" role="img" aria-label="Crescita del capitale con interesse composto vs capitale versato"></canvas></div>
+
+  <p class="note">Rate settimanali convertite in equivalente mensile (rata × 52/12 ÷ N settimane). Il tasso è un rendimento medio ipotetico, non una garanzia: i mercati reali oscillano attorno alla media (rischio di sequenza). Valori nominali: 7% nominale con inflazione al 2% ≈ 5% reale.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+let oneTimes = [];
+let chart = null;
+const fmt = v => '€' + Math.round(v).toLocaleString('it-IT');
+
+function calc() {
+  const p0 = parseFloat(document.getElementById('p0').value) || 0;
+  const rata = parseFloat(document.getElementById('rata').value) || 0;
+  const n = Math.max(1, parseInt(document.getElementById('freqN').value) || 1);
+  const u = document.getElementById('freqU').value;
+  const rate = (parseFloat(document.getElementById('rate').value) || 0) / 100;
+  const anni = parseInt(document.getElementById('anni').value) || 20;
+  document.getElementById('anniOut').textContent = anni;
+
+  const mRate = Math.pow(1 + rate, 1/12) - 1;
+  const months = anni * 12;
+  let mensile = 0, everyM = 1;
+  if (u === 'w') { mensile = rata * (52/12) / n; }
+  else if (u === 'm') { mensile = rata; everyM = n; }
+  else { mensile = rata; everyM = n * 12; }
+
+  const otByMonth = {};
+  oneTimes.forEach(o => {
+    const m = Math.min(months, Math.max(0, Math.round(o.year * 12)));
+    otByMonth[m] = (otByMonth[m] || 0) + o.amt;
+  });
+
+  let val = p0 + (otByMonth[0] || 0);
+  let versato = val;
+  const labels = [0], vTot = [val], vVer = [versato];
+
+  for (let m = 1; m <= months; m++) {
+    val *= (1 + mRate);
+    if (u === 'w') { val += mensile; versato += mensile; }
+    else if (m % everyM === 0) { val += mensile; versato += mensile; }
+    if (otByMonth[m]) { val += otByMonth[m]; versato += otByMonth[m]; }
+    if (m % 12 === 0) { labels.push(m/12); vTot.push(val); vVer.push(versato); }
+  }
+
+  const interessi = val - versato;
+  document.getElementById('mVersato').textContent = fmt(versato);
+  document.getElementById('mFinale').textContent = fmt(val);
+  document.getElementById('mInt').textContent = fmt(interessi);
+  document.getElementById('mPct').textContent = val > 0 ? Math.round(interessi / val * 100) + '%' : '—';
+
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById('ciChart'), {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [
+        { label: 'Valore totale', data: vTot.map(v => Math.round(v)), borderColor: '#4da3ff', backgroundColor: 'rgba(77,163,255,0.10)', fill: true, borderWidth: 2, pointRadius: 0, tension: 0.25 },
+        { label: 'Capitale versato', data: vVer.map(v => Math.round(v)), borderColor: '#5f6c76', borderDash: [6,4], borderWidth: 2, pointRadius: 0, fill: false }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            title: items => 'Anno ' + items[0].label,
+            label: ctx => ctx.dataset.label + ': ' + fmt(ctx.parsed.y),
+            afterBody: items => {
+              const tot = items.find(i => i.datasetIndex === 0), ver = items.find(i => i.datasetIndex === 1);
+              return (tot && ver) ? 'Interessi: ' + fmt(tot.parsed.y - ver.parsed.y) : '';
+            }
+          }
+        }
+      },
+      scales: {
+        x: { title: { display: true, text: 'Anni', color: '#5f6c76' }, ticks: { color: '#5f6c76' }, grid: { display: false } },
+        y: { ticks: { color: '#5f6c76', callback: v => '€' + (v >= 1000 ? Math.round(v/1000).toLocaleString('it-IT') + 'k' : v) }, grid: { color: '#2a333c' } }
+      }
+    }
+  });
+}
+
+function renderOt() {
+  const el = document.getElementById('otList');
+  el.innerHTML = '';
+  oneTimes.forEach((o, i) => {
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.innerHTML = fmt(o.amt) + ' — anno ' + o.year + ' <b data-i="' + i + '" role="button" aria-label="Rimuovi">✕</b>';
+    chip.querySelector('b').addEventListener('click', e => {
+      oneTimes.splice(parseInt(e.target.dataset.i), 1);
+      renderOt(); calc();
+    });
+    el.appendChild(chip);
+  });
+}
+
+document.getElementById('otAdd').addEventListener('click', () => {
+  const amt = parseFloat(document.getElementById('otAmt').value);
+  const year = parseFloat(document.getElementById('otYear').value);
+  if (!amt || amt <= 0 || isNaN(year) || year < 0) return;
+  oneTimes.push({ amt, year });
+  document.getElementById('otAmt').value = '';
+  document.getElementById('otYear').value = '';
+  renderOt(); calc();
+});
+
+['p0','rata','freqN','freqU','rate','anni'].forEach(id =>
+  document.getElementById(id).addEventListener('input', calc)
+);
+calc();
+</script>
+</body>
+</html>
